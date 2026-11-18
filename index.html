@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jason's Farmhouse Apothecary</title>
+<meta name="description" content="Jason's Farmhouse Apothecary: Nature, Knowledge & Healing. A personal herbal reference.">
+<meta name="theme-color" content="#5b3a29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apothecary">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to page</a>
+<header class="topbar">
+  <button class="nav-btn" id="btnHome" aria-label="Home">🏠<span>HOME</span></button>
+  <button class="nav-btn" id="btnBack" aria-label="Back">⬅️<span>BACK</span></button>
+  <button class="nav-btn readme" id="btnRead" aria-label="Read to me">🔊<span>READ TO ME</span></button>
+  <button class="nav-btn" id="btnNext" aria-label="Next">➡️<span>NEXT</span></button>
+  <button class="nav-btn" id="btnSearch" aria-label="Search">🔍<span>SEARCH</span></button>
+</header>
+<div id="speakbar" class="speakbar" hidden>
+  <span id="speakText">Reading…</span>
+  <button id="btnStop" class="small-btn">⏹ STOP</button>
+</div>
+<main id="main" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript>This app needs JavaScript turned on.</noscript>
+<script src="js/sources.js"></script>
+<script src="js/herbs.js"></script>
+<script src="js/recipes.js"></script>
+<script src="js/art.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
