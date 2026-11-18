@@ -1,5 +1,5 @@
 // Service worker: caches the whole app so it works offline.
-const CACHE = "apothecary-582299fb93";
+const CACHE = "apothecary-cb8d74f5d3";
 const FILES = [
   "./",
   "./.nojekyll",

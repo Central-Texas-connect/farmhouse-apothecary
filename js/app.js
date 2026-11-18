@@ -99,7 +99,7 @@ function showDictateTip(input) {
 const EV = { human: "Human evidence", limited: "Limited evidence", traditional: "Traditional use", insufficient: "Insufficient evidence", danger: "Known safety concern" };
 const evBadge = (k) => `<span class="badge ev-${k}">${EV[k]}</span>`;
 const imgFor = (h) => `img/herbs/${h.id}.jpg`;
-const guide = (msg) => `<div class="guide noread"><img src="img/frenchies.jpg" alt="Two French Bulldog guides, one brindle and one tan" width="112" height="63"><p>${msg}</p></div>`;
+const guide = (msg) => `<div class="guide noread"><img src="img/frenchies.jpg" alt="Two French Bulldog guides, one brindle and one taupe (greyish-brown)" width="112" height="63"><p>${msg}</p></div>`;
 const animals = () => `<div class="animals noread" aria-hidden="true">${ART.chicken}${ART.goat}${ART.horse}${ART.cow}</div>`;
 const srcList = (arr) => `<h2>Sources</h2><ul>${arr.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join("")}</ul>`;
 const searchBox = (id, ph, val = "") => `<div class="card"><label for="${id}">${ph}</label><div class="searchrow"><input id="${id}" type="search" enterkeyhint="search" autocomplete="off" value="${esc(val)}" placeholder="Type or talk"><button class="btn gold mic" data-mic="${id}" aria-label="Talk">🎤</button></div>${IS_IOS || !SR ? `<p class="muted">${DICTATE_TIP}</p>` : ""}</div>`;
@@ -179,7 +179,7 @@ function vHome() {
   main.innerHTML = `<section class="cover" data-read>
    <div class="title">JASON'S FARMHOUSE APOTHECARY</div>
    <div class="sub">Nature, Knowledge &amp; Healing</div>
-   <img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one tan, sit in front of a farmhouse apothecary shelf of herbs" width="640" height="853">
+   <img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one taupe (greyish-brown), sit in front of a farmhouse apothecary shelf of herbs" width="640" height="853">
    <div class="home-grid noread">
      <button class="big-btn gold" data-go="/ask"><span class="ico">💬</span>ASK A QUESTION</button>
      <button class="big-btn green" data-go="/herbs"><span class="ico">🌿</span>FIND AN HERB</button>
@@ -626,7 +626,7 @@ function vSettings() {
 /* ----- book mode ----- */
 function bookPages() {
   const pages = [
-    { t: "Welcome", h: `<div class="cover"><img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one tan, in a farmhouse apothecary" width="640" height="853"><div class="title">JASON'S FARMHOUSE APOTHECARY</div><div class="sub">Nature, Knowledge &amp; Healing</div></div><p>This is your herbal book. Turn the pages with NEXT PAGE, or swipe. Tap READ to hear a page.</p>` },
+    { t: "Welcome", h: `<div class="cover"><img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one taupe (greyish-brown), in a farmhouse apothecary" width="640" height="853"><div class="title">JASON'S FARMHOUSE APOTHECARY</div><div class="sub">Nature, Knowledge &amp; Healing</div></div><p>This is your herbal book. Turn the pages with NEXT PAGE, or swipe. Tap READ to hear a page.</p>` },
     { t: "How this book works", h: `<h1>How this book works</h1><ul><li>Each herb has a colored evidence label.</li><li>HOW TO USE IT shows steps.</li><li>A safety check looks at your medicines.</li><li>This book never says to stop your HIV medicine.</li></ul>${guide("We are your two Frenchie guides. We will help you on every page.")}` },
     { t: "Safety first", h: `<h1>🛡️ Safety first</h1><ul>${ODE_FACTS.slice(0, 6).map((f) => `<li>${esc(f)}</li>`).join("")}</ul><button class="btn red noread" data-go="/safety">More safety</button>` },
     { t: "My Four Herbs", h: `<h1>🫙 My Four Herbs</h1><p>Devil's claw, white willow bark, turmeric and ginger. Look at each one alone. Do not combine them without your pharmacist.</p><button class="btn noread" data-go="/four">Open My Four Herbs</button>` }
