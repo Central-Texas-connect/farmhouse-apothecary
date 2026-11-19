@@ -1,5 +1,5 @@
 // Service worker: caches the whole app so it works offline.
-const CACHE = "apothecary-cb8d74f5d3";
+const CACHE = "apothecary-148005cdb6";
 const FILES = [
   "./",
   "./.nojekyll",
@@ -13,7 +13,7 @@ const FILES = [
   "./icons/icon-maskable-512.png",
   "./img/cover.jpg",
   "./img/farm.jpg",
-  "./img/frenchies.jpg",
+  "./img/frenchie.jpg",
   "./img/herbs/aloe-vera.jpg",
   "./img/herbs/arnica.jpg",
   "./img/herbs/boswellia.jpg",

@@ -99,7 +99,7 @@ function showDictateTip(input) {
 const EV = { human: "Human evidence", limited: "Limited evidence", traditional: "Traditional use", insufficient: "Insufficient evidence", danger: "Known safety concern" };
 const evBadge = (k) => `<span class="badge ev-${k}">${EV[k]}</span>`;
 const imgFor = (h) => `img/herbs/${h.id}.jpg`;
-const guide = (msg) => `<div class="guide noread"><img src="img/frenchies.jpg" alt="Two French Bulldog guides, one brindle and one taupe (greyish-brown)" width="112" height="63"><p>${msg}</p></div>`;
+const guide = (msg) => `<div class="guide noread"><img src="img/frenchie.jpg" alt="Your French Bulldog guide, a taupe (greyish-brown) Frenchie in a green bandana" width="72" height="72"><p>${msg}</p></div>`;
 const animals = () => `<div class="animals noread" aria-hidden="true">${ART.chicken}${ART.goat}${ART.horse}${ART.cow}</div>`;
 const srcList = (arr) => `<h2>Sources</h2><ul>${arr.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join("")}</ul>`;
 const searchBox = (id, ph, val = "") => `<div class="card"><label for="${id}">${ph}</label><div class="searchrow"><input id="${id}" type="search" enterkeyhint="search" autocomplete="off" value="${esc(val)}" placeholder="Type or talk"><button class="btn gold mic" data-mic="${id}" aria-label="Talk">🎤</button></div>${IS_IOS || !SR ? `<p class="muted">${DICTATE_TIP}</p>` : ""}</div>`;
@@ -179,7 +179,7 @@ function vHome() {
   main.innerHTML = `<section class="cover" data-read>
    <div class="title">JASON'S FARMHOUSE APOTHECARY</div>
    <div class="sub">Nature, Knowledge &amp; Healing</div>
-   <img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one taupe (greyish-brown), sit in front of a farmhouse apothecary shelf of herbs" width="640" height="853">
+   <img class="coverimg" src="img/cover.jpg" alt="A taupe (greyish-brown) French Bulldog sits in front of a farmhouse apothecary shelf of herbs" width="640" height="853">
    <div class="home-grid noread">
      <button class="big-btn gold" data-go="/ask"><span class="ico">💬</span>ASK A QUESTION</button>
      <button class="big-btn green" data-go="/herbs"><span class="ico">🌿</span>FIND AN HERB</button>
@@ -188,7 +188,7 @@ function vHome() {
      <button class="big-btn" data-go="/book"><span class="ico">📖</span>MY HERBAL BOOK</button>
      <button class="big-btn red" data-go="/safety"><span class="ico">🛡️</span>MY HEALTH SAFETY</button>
    </div>
-   ${guide("Hi Jason! We are your two Frenchie guides. Tap a big button. Tap 🔊 READ TO ME on any page to hear it.")}
+   ${guide("Hi Jason! I'm your Frenchie guide. Tap a big button. Tap 🔊 READ TO ME on any page to hear it.")}
    <h2 class="noread">More</h2>
    <div class="home-grid noread">
      <button class="big-btn" data-go="/recipes"><span class="ico">🍲</span>RECIPE BOOK</button>
@@ -349,7 +349,7 @@ function vSymptom(id) {
 function vTexas() {
   const groups = ["yes", "pot", "maybe", "no"];
   main.innerHTML = `<section data-read><h1>🌵 Plants That Grow Near Lampasas</h1>
-   <img class="farmimg" src="img/farm.jpg" alt="A Central Texas pasture with a brindle French Bulldog, chickens, goats, a horse and a cow" width="900" height="506">
+   <img class="farmimg" src="img/farm.jpg" alt="A Central Texas pasture with a taupe (greyish-brown) French Bulldog, chickens, goats, a horse and a cow" width="900" height="506">
    <div class="card"><p><b>Your zone:</b> Lampasas County is USDA zone 8b on the 2023 map (winter lows about 15 to 20°F).</p>
    <p><b>Frost:</b> Average last spring frost is around late March. First fall frost is around mid-November (NOAA 1991–2020 normals). Check each year.</p>
    <p><b>Soil:</b> Herbs must have good drainage. Use raised beds if water sits. Ask your county AgriLife Extension office about a soil test.</p>
@@ -626,13 +626,13 @@ function vSettings() {
 /* ----- book mode ----- */
 function bookPages() {
   const pages = [
-    { t: "Welcome", h: `<div class="cover"><img class="coverimg" src="img/cover.jpg" alt="Two French Bulldogs, one brindle and one taupe (greyish-brown), in a farmhouse apothecary" width="640" height="853"><div class="title">JASON'S FARMHOUSE APOTHECARY</div><div class="sub">Nature, Knowledge &amp; Healing</div></div><p>This is your herbal book. Turn the pages with NEXT PAGE, or swipe. Tap READ to hear a page.</p>` },
-    { t: "How this book works", h: `<h1>How this book works</h1><ul><li>Each herb has a colored evidence label.</li><li>HOW TO USE IT shows steps.</li><li>A safety check looks at your medicines.</li><li>This book never says to stop your HIV medicine.</li></ul>${guide("We are your two Frenchie guides. We will help you on every page.")}` },
+    { t: "Welcome", h: `<div class="cover"><img class="coverimg" src="img/cover.jpg" alt="A taupe (greyish-brown) French Bulldog in a farmhouse apothecary" width="640" height="853"><div class="title">JASON'S FARMHOUSE APOTHECARY</div><div class="sub">Nature, Knowledge &amp; Healing</div></div><p>This is your herbal book. Turn the pages with NEXT PAGE, or swipe. Tap READ to hear a page.</p>` },
+    { t: "How this book works", h: `<h1>How this book works</h1><ul><li>Each herb has a colored evidence label.</li><li>HOW TO USE IT shows steps.</li><li>A safety check looks at your medicines.</li><li>This book never says to stop your HIV medicine.</li></ul>${guide("I'm your Frenchie guide. I will help you on every page.")}` },
     { t: "Safety first", h: `<h1>🛡️ Safety first</h1><ul>${ODE_FACTS.slice(0, 6).map((f) => `<li>${esc(f)}</li>`).join("")}</ul><button class="btn red noread" data-go="/safety">More safety</button>` },
     { t: "My Four Herbs", h: `<h1>🫙 My Four Herbs</h1><p>Devil's claw, white willow bark, turmeric and ginger. Look at each one alone. Do not combine them without your pharmacist.</p><button class="btn noread" data-go="/four">Open My Four Herbs</button>` }
   ];
   HERBS.forEach((h) => pages.push({ t: h.name, h: `${h.danger ? `<div class="alert stop"><b class="lvl">⛔ CONTRAINDICATED WITH ODEFSEY</b>Do not use.</div>` : ""}<img class="herb-photo" src="${imgFor(h)}" alt="Photo of ${esc(h.name)}" loading="lazy"><h1>${esc(h.name)}</h1><p><i>${esc(h.sci)}</i></p><p>${evBadge(h.ev)}</p><p>${esc(h.traditional)}</p><p>${esc(h.evidence)}</p><div class="noread row"><button class="btn primary" data-go="/howto/${h.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/herb/${h.id}">Learn more</button></div>` }));
-  pages.push({ t: "Farm friends", h: `<h1>🐓 Farm Friends</h1><img class="farmimg" src="img/farm.jpg" alt="Texas farm animals: a French Bulldog, chickens, goats, a horse and a cow" loading="lazy"><p>Chickens, goats, horses, cows and Frenchies keep us company on the farm.</p>` });
+  pages.push({ t: "Farm friends", h: `<h1>🐓 Farm Friends</h1><img class="farmimg" src="img/farm.jpg" alt="Texas farm animals: a taupe French Bulldog, chickens, goats, a horse and a cow" loading="lazy"><p>Chickens, goats, horses, cows and our Frenchie keep us company on the farm.</p>` });
   RECIPES.forEach((r) => pages.push({ t: r.title, h: `<div class="art">${ART[r.art]}</div><h1>${esc(r.title)}</h1><p>${esc(r.purpose)}</p><p><b>Time:</b> ${esc(r.time)}</p><button class="btn primary noread" data-go="/recipe/${r.id}">Open recipe</button>` }));
   pages.push({ t: "The End", h: `<h1>The End</h1><p>Come back any time. Ask your pharmacist before trying any herb.</p>${guide("Thanks for reading with us!")}` });
   return pages;

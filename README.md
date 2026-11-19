@@ -15,7 +15,7 @@ They are erased if Safari website data is cleared. No personal medical details a
 ## Credits
 - Herb photos come from Wikimedia Commons. The artist and license are shown under each photo (see `js/photos.js`).
 - The font is Atkinson Hyperlegible, from the Braille Institute, under the SIL Open Font License (`fonts/OFL.txt`).
-- The cover, the French Bulldog guides and the farm illustrations are AI-generated artwork.
+- The cover, the French Bulldog guide and the farm illustrations are AI-generated artwork.
 - Health information links to NCCIH, NIH ODS, PubMed, LiverTox, EMA, the FDA/DailyMed label and the University of Liverpool HIV Drug Interactions checker.
 
 ## Development
