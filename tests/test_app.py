@@ -1,8 +1,8 @@
-import sys, json, time
+import sys, json, time, re
 from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765/"
 ENGINE = sys.argv[2] if len(sys.argv) > 2 else "webkit"
-SHOTS = "/workspace/apothecary/screenshots/"
+SHOTS = "/workspace/apothecary-shots/"  # kept OUTSIDE the repo: the app is private, no app photos in git
 results = []; errors = []
 def ok(name, cond, extra=""):
     results.append((name, bool(cond), extra)); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(extra)[:200] if extra and not cond else ""))
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     for cb in pg.locator(".cmb").all()[:2]: cb.check()
     pg.click("#cmbBtn"); ok("combination check warns", "no verified safe dose" in pg.inner_text("#cmbOut").lower())
     # recipes
-    pg.goto(BASE + "#/recipes"); pg.wait_for_selector(".list-btn"); ok("10 recipes", pg.locator(".list-btn").count() == 10, pg.locator(".list-btn").count())
+    pg.goto(BASE + "#/recipes"); pg.wait_for_selector(".list-btn"); ok("20 recipes (10 + 10 wild foods)", pg.locator(".list-btn").count() == 20, pg.locator(".list-btn").count())
     pg.goto(BASE + "#/recipe/ginger-tea"); pg.wait_for_selector("#favR")
     for x in ["Ingredients", "Steps", "Traditional use", "What the evidence says", "Possible side effects", "My safety check", "READ RECIPE ALOUD", "SAVE RECIPE"]:
         ok("recipe shows " + x, x in pg.inner_text("main"))
@@ -128,12 +128,71 @@ with sync_playwright() as p:
     pg.fill_settings = None
     pg.goto(BASE + "#/settings"); pg.wait_for_selector("#sFs"); pg.fill("#sFs", "20"); pg.dispatch_event("#sFs", "input"); pg.uncheck("#sDys"); pg.check("#sAnim"); pg.uncheck("#sList")
     # texas + symptom pages
-    pg.goto(BASE + "#/texas"); pg.wait_for_selector("h1"); tx = pg.inner_text("main"); ok("Texas info: zone, lookalikes", "8b" in tx and "Lookalikes" in tx and "Invasive" in tx)
+    pg.goto(BASE + "#/texas"); pg.wait_for_selector("h1"); tx = pg.text_content("main"); ok("Texas info: zone, lookalikes", "8b" in tx and "Lookalikes" in tx and "Invasive" in tx)
     pg.goto(BASE + "#/symptom/nerve"); pg.wait_for_selector("h1"); ok("nerve pain honest note", "No herb in this book is proven" in pg.inner_text("main"))
     pg.goto(BASE + "#/search"); pg.wait_for_selector("#q"); pg.fill("#q", "skin"); pg.dispatch_event("#q", "input"); ok("global search", "Oatmeal" in pg.inner_text("#sres") and "Aloe" in pg.inner_text("#sres"))
     # mic fallback (no reliable SR in headless/iOS)
     pg.goto(BASE + "#/ask"); pg.wait_for_selector("[data-mic]"); pg.click("[data-mic]"); pg.wait_for_timeout(1200)
     ok("voice fallback tip shown", "keyboard" in pg.inner_text("main").lower())
+    # ---- wild plants near Lampasas ----
+    pg.goto(BASE + "#/texas"); pg.wait_for_selector("#wres")
+    t = pg.inner_text("main")
+    ok("texas: 100% ID rule at top", "Never eat a wild plant unless you are 100% sure" in t)
+    ok("texas: landowner rule", "Ask the landowner" in t)
+    n_wild = pg.locator("#wres .pic").count(); ok("texas: 29 wild plants in picture index", n_wild == 29, n_wild)
+    ok("texas: 6 DO NOT PICK cards", pg.locator(".pic.dnp").count() == 6, pg.locator(".pic.dnp").count())
+    ok("texas: garden info kept", "zone 8b" in pg.inner_text("main") or pg.locator("details summary", has_text="Growing herbs").count() == 1)
+    pg.click(".chip[data-use=bugs]"); nb = pg.locator("#wres .pic").count()
+    ok("texas: bugs chip filters", 0 < nb < 29 and "Beautyberry" in pg.inner_text("#wres"), nb)
+    pg.click(".chip[data-use='']"); pg.fill("#wq", "willow"); pg.dispatch_event("#wq", "input")
+    ok("texas: search willow", "Black Willow" in pg.inner_text("#wres"))
+    imgs_ok = pg.evaluate("Promise.all([...document.querySelectorAll('#wres img')].map(i=>{i.loading='eager';return i;}).map(i=>i.decode().then(()=>i.naturalWidth>0).catch(()=>false))).then(a=>a.every(Boolean))")
+    ok("texas: index photos load", imgs_ok)
+    shot("10-texas")
+    # plant page
+    pg.goto(BASE + "#/wild/yarrow"); pg.wait_for_selector(".gallery")
+    t = pg.inner_text("main")
+    ok("yarrow: 3 photos", pg.locator(".gallery .wfig").count() == 3)
+    ok("yarrow: photo credits", pg.locator(".gallery .credit").count() == 3 and "Wikimedia Commons" in t)
+    ok("yarrow: photos load", pg.evaluate("Promise.all([...document.querySelectorAll('.gallery img, .pair img')].map(i=>{i.loading='eager';return i;}).map(i=>i.decode().then(()=>i.naturalWidth>0).catch(()=>false))).then(a=>a.every(Boolean))"))
+    for f in ["Where to find it", "When to pick it", "How to spot it", "Part to use", "HOW TO USE IT", "More info"]:
+        ok("yarrow shows " + f, f in t)
+    ok("yarrow: side-by-side DO NOT PICK", pg.locator(".pair .tag.bad").count() >= 2 and "DO NOT PICK" in pg.inner_text(".pair"))
+    ok("yarrow: details hidden behind More info", not pg.locator("details.more").first.evaluate("d=>d.open"))
+    pg.click("#chk"); ok("yarrow: safety check works", pg.locator("#chkOut .alert").count() > 0)
+    pg.click("#favBtn"); ok("yarrow: saved", "SAVED" in pg.inner_text("#favBtn"))
+    shot("11-wild-yarrow")
+    pg.goto(BASE + "#/wild/agarita"); pg.wait_for_selector(".gallery"); ok("agarita: pharmacist line", "Ask your pharmacist first" in pg.inner_text("main"))
+    pg.goto(BASE + "#/wild/elderberry"); pg.wait_for_selector(".gallery"); te = pg.inner_text("main")
+    ok("elderberry: 4 photos + toxic parts line", pg.locator(".gallery .wfig").count() == 4 and "Never eat raw berries" in te)
+    ok("elderberry: pokeweed and hemlock look-alikes", "Pokeweed" in te and "hemlock" in te.lower())
+    # how-to stepper
+    pg.goto(BASE + "#/wildhow/plantain"); pg.wait_for_selector(".steps")
+    ok("wild how-to: Time/Tools/You need", all(k in pg.inner_text("main") for k in ["Time:", "Tools:", "You need:"]))
+    clear(); pg.click("#form0 [data-step=next]"); pg.wait_for_timeout(150); pg.click("#form0 [data-step=next]"); pg.wait_for_timeout(150)
+    ok("wild how-to: NEXT STEP reads step 2", any("Step 2." in x for x in spoken()), spoken()[-1:])
+    clear(); pg.click("#form0 [data-step=repeat]"); pg.wait_for_timeout(150); ok("wild how-to: REPEAT", any("Step 2." in x for x in spoken()))
+    clear(); pg.click("#form0 [data-step=prev]"); pg.wait_for_timeout(150); ok("wild how-to: BACK STEP", any("Step 1." in x for x in spoken()))
+    ok("wild how-to: safety check shown", pg.locator(".alert").count() >= 2)
+    # every plant page + how-to renders, every photo file exists
+    bad = pg.evaluate("""async () => { const out = []; for (const w of window.WILD) { for (const [f] of w.photos) { const r = await fetch(f); if (!r.ok) out.push(f); } location.hash = '/wildhow/' + w.id; await new Promise(r=>setTimeout(r,30)); if (!document.querySelector('.steps li')) out.push('howto:' + w.id); } for (const d of window.DANGER) for (const [f] of d.photos) { const r = await fetch(f); if (!r.ok) out.push(f); } return out; }""")
+    ok("all 29 plants: photos exist + how-to steps render", not bad, bad)
+    lim = pg.evaluate("window.WILD.every(w => w.howto.every(h => h.steps.every(s => !/\\b(as needed|a bit|until done)\\b/i.test(s))))")
+    ok("wild steps avoid vague words", lim)
+    # DO NOT PICK + dog page
+    pg.goto(BASE + "#/danger"); pg.wait_for_selector(".dnp-card"); ok("danger page: 6 plants with photos", pg.locator(".dnp-card").count() == 6 and "1-800-222-1222" in pg.inner_text("main"))
+    pg.goto(BASE + "#/dogbugs"); pg.wait_for_selector(".steps"); td = pg.inner_text("main")
+    ok("dog page: no tea tree / pennyroyal on dogs", "Tea tree oil" in td and "Pennyroyal" in td and "NEVER" in td)
+    # book, search, favorites, recipes
+    pg.goto(BASE + "#/book/0"); pg.wait_for_selector("#bToc"); pg.click("#bToc"); toc = pg.inner_text("main")
+    ok("book contents has wild plants + DO NOT PICK", all(k in toc for k in ["Yarrow", "Black Walnut", "DO NOT PICK", "Wild plants near Lampasas"]))
+    pg.locator("a.list-btn").filter(has_text=re.compile(r"^\d+\. Purslane$")).first.click(); pg.wait_for_selector(".page"); ok("book: plant page has HOW TO USE IT", "HOW TO USE IT" in pg.inner_text(".page"))
+    pg.goto(BASE + "#/search"); pg.wait_for_selector("#q"); pg.fill("#q", "yarrow"); pg.dispatch_event("#q", "input"); ok("global search finds yarrow", "Yarrow" in pg.inner_text("#sres"))
+    pg.goto(BASE + "#/favorites"); pg.wait_for_selector("h1"); ok("favorites lists saved plant", "Yarrow" in pg.inner_text("main"))
+    pg.goto(BASE + "#/recipes/wild"); pg.wait_for_selector(".list"); nr = pg.locator(".list li").count(); ok("recipe book: 10 wild food recipes", nr == 10, nr)
+    pg.goto(BASE + "#/recipe/agarita-jelly"); pg.wait_for_selector(".steps"); tr = pg.inner_text("main")
+    ok("agarita jelly uses pectin box, links plant", "pectin box" in tr.lower() and "Agarita" in tr)
+    clear(); pg.click("[data-step=next]"); pg.wait_for_timeout(150); ok("wild recipe stepper", any("Step 1." in x for x in spoken()))
     # service worker / offline
     has_sw = pg.evaluate("'serviceWorker' in navigator")
     if has_sw:

@@ -28,7 +28,7 @@ function applySettings() {
 function saveSettings() { store.set("settings", settings); applySettings(); }
 applySettings();
 
-const favs = () => store.get("favs", { herbs: [], recipes: [] });
+const favs = () => Object.assign({ herbs: [], recipes: [], wild: [] }, store.get("favs", {}));
 function toggleFav(type, id) {
   const f = favs(); const arr = f[type]; const i = arr.indexOf(id);
   if (i >= 0) { arr.splice(i, 1); toast("Removed from My Favorites"); } else { arr.push(id); toast("Saved to My Favorites ⭐"); }
@@ -161,7 +161,8 @@ function render() {
   const [, a, b] = route.split("/");
   const views = { "": vHome, ask: vAsk, herbs: vHerbs, herb: vHerb, howto: vHowto, symptoms: vSymptoms, symptom: vSymptom, texas: vTexas, order: vOrder, four: vFour,
     safety: vSafety, profile: vProfile, meds: vMeds, preps: vPreps, research: vResearch, favorites: vFavs, recipes: vRecipes, recipe: vRecipe,
-    diary: vDiary, settings: vSettings, book: vBook, search: vSearch, about: vAbout };
+    diary: vDiary, settings: vSettings, book: vBook, search: vSearch, about: vAbout,
+    wild: vWild, wildhow: vWildHow, danger: vDanger, dogbugs: vDogBugs };
   (views[a || ""] || vHome)(b ? decodeURIComponent(b) : undefined);
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
   wireMics();
@@ -345,20 +346,174 @@ function vSymptom(id) {
   bindGo();
 }
 
-/* ----- Texas ----- */
+/* ----- Texas: wild plants near Lampasas ----- */
+const WILD = window.WILD || [], DANGER = window.DANGER || [], WUSES = window.WILD_USES || [], WPH = window.WILD_PHOTOS || {}, WSRC = window.WILD_SRC || {};
+const wildById = (id) => WILD.find((w) => w.id === id);
+const dangerById = (id) => DANGER.find((d) => d.id === id);
+const wCredit = (f) => { const c = WPH[f]; return c ? `<span class="credit noread">Photo: ${esc(c.artist)} · ${esc(c.license)} · <a href="${esc(c.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></span>` : ""; };
+const wFig = (ph, alt) => `<figure class="wfig"><img src="${ph[0]}" alt="${esc(alt + ": " + ph[1])}" loading="lazy" width="440" height="330"><figcaption>${esc(ph[1])}<br>${wCredit(ph[0])}</figcaption></figure>`;
+const TOP_RULE = "Never eat a wild plant unless you are 100% sure what it is.";
+const FORAGE_RULES = [
+  "Ask the landowner before you pick anything. Pick only where you have a yes.",
+  "Do not pick plants in state parks.",
+  "Do not pick on roadsides, in ditches or in yards that may have weed spray.",
+  "Pick from big patches only. Leave at least 9 out of every 10 plants.",
+  "Look at the plant 3 times: the whole plant, the leaf, and the flower or fruit. Match all 3 to the pictures.",
+  "Check the DO NOT PICK pictures every time.",
+  "Wash every plant in clean water before you use it.",
+  "Try only 1 new plant on a day. Then you will know which plant caused a problem."
+];
+function wildGrid(list) {
+  if (!list.length) return `<p>No plants found. Try another word.</p>`;
+  return `<div class="pic-grid">${list.map((w) => `<a class="pic" href="#/wild/${w.id}"><img src="${w.photos[0][0]}" alt="${esc(w.name)} photo" loading="lazy" width="140" height="140">${esc(w.name)}</a>`).join("")}</div>`;
+}
+function matchWild(q) {
+  q = norm(q); if (!q) return WILD.slice();
+  return WILD.filter((w) => norm([w.name, w.sci, w.does, w.part, w.uses.map((u) => (WUSES.find((x) => x.id === u) || {}).name).join(" ")].join(" ")).includes(q));
+}
 function vTexas() {
   const groups = ["yes", "pot", "maybe", "no"];
   main.innerHTML = `<section data-read><h1>🌵 Plants That Grow Near Lampasas</h1>
-   <img class="farmimg" src="img/farm.jpg" alt="A Central Texas pasture with a taupe (greyish-brown) French Bulldog, chickens, goats, a horse and a cow" width="900" height="506">
-   <div class="card"><p><b>Your zone:</b> Lampasas County is USDA zone 8b on the 2023 map (winter lows about 15 to 20°F).</p>
+   <div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div>
+   ${guide("These " + WILD.length + " plants grow wild in and around Lampasas County. Tap a picture to see the plant and how to use it.")}
+   <div class="card"><h2>Before you pick</h2><ol>${FORAGE_RULES.map((r) => `<li>${esc(r)}</li>`).join("")}</ol></div>
+   <h2>What do you need help with?</h2>
+   <div class="chips noread" role="group" aria-label="Pick a use"><button class="chip" data-use="" aria-pressed="true">All plants</button>${WUSES.map((u) => `<button class="chip" data-use="${u.id}" aria-pressed="false">${u.icon} ${esc(u.name)}</button>`).join("")}</div>
+   ${searchBox("wq", "Find a wild plant")}
+   <div id="wres">${wildGrid(WILD)}</div>
+   <h2>⛔ DO NOT PICK</h2><p>These poisonous plants grow here too. They look like some of the good plants.</p>
+   <div class="pic-grid">${DANGER.map((d) => `<a class="pic dnp" href="#/danger/${d.id}"><img src="${d.photos[0][0]}" alt="${esc(d.name)}, poisonous, do not pick" loading="lazy" width="140" height="140">⛔ ${esc(d.name)}</a>`).join("")}</div>
+   <div class="noread row"><button class="btn red" data-go="/danger">⛔ See all DO NOT PICK plants</button><button class="btn" data-go="/dogbugs">🐶 Fleas and ticks on my dog</button></div>
+   <details class="card"><summary>🌱 Growing herbs in my garden</summary>
+   <p><b>Your zone:</b> Lampasas County is USDA zone 8b on the 2023 map (winter lows about 15 to 20°F).</p>
    <p><b>Frost:</b> Average last spring frost is around late March. First fall frost is around mid-November (NOAA 1991–2020 normals). Check each year.</p>
    <p><b>Soil:</b> Herbs must have good drainage. Use raised beds if water sits. Ask your county AgriLife Extension office about a soil test.</p>
    <p><b>Sun and water:</b> Herbs like sun but welcome afternoon shade in summer. In a garden, soak about once a week; pots may need water daily in extreme heat (AgriLife).</p>
-   <p><b>Safety:</b> Never eat a wild plant you are not 100% sure of. Some poisonous plants look like herbs.</p></div>
-   ${groups.map((g) => `<h2>${growLabel(g)}</h2><ul class="list">${HERBS.filter((h) => h.texas.grow === g).map((h) => `<li class="card"><b>${esc(h.name)}</b><br>
+   ${groups.map((g) => `<h3>${growLabel(g)}</h3><ul class="list">${HERBS.filter((h) => h.texas.grow === g).map((h) => `<li class="card"><b>${esc(h.name)}</b><br>
      Season: ${esc(h.texas.season)}<br>Soil: ${esc(h.texas.soil)}<br>Sun: ${esc(h.texas.sun)}<br>Water: ${esc(h.texas.water)}<br>Invasive? ${esc(h.texas.invasive)}<br><b>Lookalikes:</b> ${esc(h.texas.lookalike)}</li>`).join("")}</ul>`).join("")}
-   ${srcList([SRC.usdaZone, SRC.agrilifeHerbs, SRC.agrilifeLandscape, SRC.agrilifeTips, { t: "Lampasas frost dates (NOAA 1991–2020 normals, summarized by zipfrostdates.com)", u: "https://zipfrostdates.com/texas/lampasas/" }])}</section>`;
-  nextRoute = "/order";
+   ${srcList([SRC.usdaZone, SRC.agrilifeHerbs, SRC.agrilifeLandscape, SRC.agrilifeTips, { t: "Lampasas frost dates (NOAA 1991–2020 normals, summarized by zipfrostdates.com)", u: "https://zipfrostdates.com/texas/lampasas/" }])}</details>
+   <p class="muted">Where the plant facts come from: Lady Bird Johnson Wildflower Center, USDA PLANTS county records, USDA plant guides, iNaturalist sightings, NCCIH, the European Medicines Agency and PubMed. Each plant page lists its sources.</p></section>`;
+  bindGo();
+  let use = ""; const inp = $("#wq");
+  const upd = () => { let l = matchWild(inp.value); if (use) l = l.filter((w) => w.uses.includes(use)); $("#wres").innerHTML = wildGrid(l); };
+  $$(".chip", main).forEach((c) => c.addEventListener("click", () => { use = c.dataset.use; $$(".chip", main).forEach((x) => x.setAttribute("aria-pressed", String(x === c))); upd(); }));
+  inp.addEventListener("input", upd); inp.addEventListener("change", upd);
+  nextRoute = "/wild/" + WILD[0].id;
+}
+function wildSafety(w) {
+  const p = profile(); const f = w.flags || {}; const out = [];
+  const add = (lvl, t) => out.push({ lvl, t });
+  if (w.safe) add("info", w.safe);
+  if (w.pharm && (!p || p.odefsey)) add("ask", "Ask your pharmacist first. " + w.pharmWhy);
+  if (p) {
+    if (f.salicylate && p.aspirinAllergy) add("stop", "You listed an aspirin allergy. Do not use this bark.");
+    if (f.bleeding && (p.bloodThinner || p.aspirin || p.nsaid)) add("ask", "You listed a blood thinner, aspirin or a pain pill like ibuprofen. Ask your pharmacist first.");
+    if (f.kidney && p.kidney && p.kidney !== "normal") add("ask", "Your kidney status is " + labelOf("kidney", p.kidney) + ". Ask your doctor first.");
+    if (f.asteraceae && p.ragweed) add("ask", "You listed a ragweed or daisy allergy. " + w.name + " is in the daisy family.");
+    if (f.sedative && (p.sedatives || (p.alcohol && p.alcohol !== "none"))) add("ask", "This plant can make you sleepy. Do not mix it with alcohol or sleep pills.");
+  } else add("info", "Your private health profile is not set up. Set it up in MY HEALTH SAFETY for a personal check.");
+  if (f.dog) add("info", "Keep it away from your dog.");
+  if (!out.length) add("info", "No special warning for this plant. Be 100% sure of the plant first.");
+  return out;
+}
+const lookPairs = (w) => w.look.map(dangerById).filter(Boolean).map((d) => { const sp = w.photos[w.photos.length >= 3 ? 2 : 0][0]; return `<div class="pair">
+  <figure class="wfig ok"><div class="tag ok">✅ ${esc(w.name)}</div><img src="${sp}" alt="${esc(w.name)}, the safe plant" loading="lazy" width="440" height="330"><figcaption>${wCredit(sp)}</figcaption></figure>
+  <figure class="wfig bad"><div class="tag bad">⛔ DO NOT PICK: ${esc(d.name)}</div><img src="${d.photos[0][0]}" alt="${esc(d.name)}, poisonous, do not pick" loading="lazy" width="440" height="330"><figcaption>${wCredit(d.photos[0][0])}</figcaption></figure>
+  <p class="pair-tell"><b>${esc(d.name)}:</b> ${esc(d.tell)} <a class="noread" href="#/danger/${d.id}">More</a></p></div>`; }).join("");
+function vWild(id) {
+  const w = wildById(id); if (!w) return vTexas();
+  const i = WILD.indexOf(w); const nxt = WILD[(i + 1) % WILD.length].id; nextRoute = "/wild/" + nxt;
+  const uses = w.uses.map((u) => WUSES.find((x) => x.id === u)).filter(Boolean);
+  main.innerHTML = `<article data-read>
+   <div class="gallery">${w.photos.map((ph) => wFig(ph, w.name)).join("")}</div>
+   <h1>${esc(w.name)}</h1>
+   <p><i>${esc(w.sci)}</i> <button class="small-btn noread" id="sayName">🔊 Say it</button><br><span class="muted">Say: ${esc(w.say)}</span></p>
+   <p class="uses">${uses.map((u) => `<span class="badge">${u.icon} ${esc(u.name)}</span>`).join(" ")}</p>
+   <p>${esc(w.does)}</p>
+   <div class="noread"><button class="btn primary howto-btn" data-go="/wildhow/${w.id}">🥄 HOW TO USE IT</button>
+   <div class="row"><button class="btn gold" id="favBtn">${isFav("wild", w.id) ? "⭐ SAVED" : "☆ SAVE"}</button><button class="btn red" id="chk">🛡️ Is it safe for me?</button></div></div>
+   <div id="chkOut"></div>
+   ${w.safe ? `<p class="oneline">⚠️ ${esc(w.safe)}</p>` : ""}
+   ${w.pharm ? `<p class="oneline">💊 Ask your pharmacist first.</p>` : ""}
+   <h2>Where to find it</h2><p>${esc(w.where)}</p>
+   <h2>When to pick it</h2><p>${esc(w.when)}</p>
+   <h2>How to spot it</h2><ul>${w.spot.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+   <h2>Part to use</h2><p>${esc(w.part)}</p>
+   ${w.look.length ? `<h2>⛔ Do not mix it up</h2>${lookPairs(w)}<p>${esc(w.lookTell)}</p>` : w.lookTell ? `<h2>Do not mix it up</h2><p>${esc(w.lookTell)}</p>` : ""}
+   <details class="card more"><summary>ℹ️ More info</summary>
+    <p>${evBadge(w.ev)} <span class="muted">${esc(w.evNote)}</span></p>
+    <p>${esc(w.more)}</p>
+    ${w.pharm ? `<p><b>Why ask the pharmacist:</b> ${esc(w.pharmWhy)}</p>` : ""}
+    <p><b>Found near Lampasas:</b> ${esc(w.local)}</p>
+    ${srcList(w.sources)}
+   </details>
+   <div class="noread row"><button class="btn" data-go="/texas">🌵 All Lampasas plants</button><button class="btn" data-go="/wild/${nxt}">Next plant ➡️</button></div>
+  </article>`;
+  bindGo();
+  $("#sayName").onclick = () => speak(w.name + ". " + w.say);
+  $("#favBtn").onclick = (e) => { e.currentTarget.textContent = toggleFav("wild", w.id) ? "⭐ SAVED" : "☆ SAVE"; };
+  $("#chk").onclick = () => { const a = wildSafety(w); $("#chkOut").innerHTML = `<h2>Safety check: ${esc(w.name)}</h2>` + renderAlerts(a); speak(a.map((x) => x.t).join(" ")); };
+}
+function vWildHow(id) {
+  const w = wildById(id); if (!w) return vTexas();
+  nextRoute = "/wild/" + w.id;
+  main.innerHTML = `<article data-read><h1>🥄 How to use: ${esc(w.name)}</h1>
+   <div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div>
+   <img class="herb-photo" src="${w.photos[0][0]}" alt="Photo of ${esc(w.name)}" width="440" height="300">
+   ${w.howto.map((f, k) => `<div class="card" id="form${k}"><h2>${esc(f.name)}</h2><p><b>Time:</b> ${esc(f.time)}</p>
+     <p><b>Tools:</b> ${esc(f.tools.join(", "))}</p><p><b>You need:</b> ${esc(f.need.join(", "))}</p>
+     <div class="noread"><button class="btn gold" data-step="all">🔊 READ ALL STEPS</button></div>${stepsHTML(f.steps)}</div>`).join("")}
+   <div class="noread row"><button class="btn gold" id="favBtn">${isFav("wild", w.id) ? "⭐ SAVED" : "☆ SAVE"}</button></div>
+   <h2>Safety check</h2>${renderAlerts(wildSafety(w))}
+   <div class="noread"><button class="btn" data-go="/wild/${w.id}">⬅️ Back to ${esc(w.name)}</button></div></article>`;
+  bindGo();
+  $("#favBtn").onclick = (e) => { e.currentTarget.textContent = toggleFav("wild", w.id) ? "⭐ SAVED" : "☆ SAVE"; };
+  w.howto.forEach((f, k) => stepReader($("#form" + k), f.steps, f.name));
+}
+function dangerCard(d) {
+  const safe = WILD.filter((w) => w.look.includes(d.id));
+  return `<div class="card dnp-card" id="d-${d.id}"><h2>⛔ DO NOT PICK: ${esc(d.name)}</h2><p><i>${esc(d.sci)}</i></p>
+   <div class="gallery">${d.photos.map((ph) => wFig(ph, d.name + ", poisonous")).join("")}</div>
+   <p><b>Why:</b> ${esc(d.bad)}</p><p><b>How to tell:</b> ${esc(d.tell)}</p><p><b>Where:</b> ${esc(d.where)}</p>
+   ${safe.length ? `<p class="noread">It looks like: ${safe.map((w) => `<a href="#/wild/${w.id}">${esc(w.name)}</a>`).join(", ")}</p>` : ""}
+   <details class="more"><summary>ℹ️ Sources</summary>${srcList(d.sources)}</details></div>`;
+}
+function vDanger(id) {
+  const one = id && dangerById(id);
+  main.innerHTML = `<section data-read><h1>⛔ DO NOT PICK</h1>
+   <div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div>
+   <p>These plants are poisonous. They grow near Lampasas. Do not touch them, pick them or eat them.</p>
+   <div class="alert info"><b class="lvl">If someone eats a poisonous plant</b>Call Poison Control at 1-800-222-1222. If the person cannot breathe or is shaking, call 911.</div>
+   ${(one ? [one] : DANGER).map(dangerCard).join("")}
+   ${one ? `<div class="noread"><button class="btn red" data-go="/danger">See all DO NOT PICK plants</button></div>` : ""}
+   <div class="noread"><button class="btn" data-go="/texas">🌵 All Lampasas plants</button></div></section>`;
+  bindGo();
+  nextRoute = "/texas";
+}
+const DOG_STEPS = [
+  "Buy a metal flea comb at a pet store.",
+  "Comb your dog 1 time every day. Comb the neck and the base of the tail most.",
+  "After each pass, dip the comb in a cup of soapy water. This drowns the fleas.",
+  "Vacuum the floors, rugs and couch every day when there are fleas.",
+  "Wash the dog bed and any blanket your dog sleeps on in hot, soapy water every 2 to 3 weeks.",
+  "After a walk in tall grass, run your hands over your dog's whole body. Feel for small bumps.",
+  "Look in the ears, between the toes and under the collar for ticks.",
+  "Ask your vet which flea and tick medicine is safe for your dog."
+];
+function vDogBugs() {
+  main.innerHTML = `<section data-read><h1>🐶 Fleas and Ticks on My Dog</h1>
+   ${guide("I like a clean bed and a good brushing!")}
+   <div class="alert stop"><b class="lvl">⛔ NEVER put these on your dog</b>Tea tree oil. Pennyroyal oil. Other essential oils. They have poisoned dogs.</div>
+   <div class="card" id="form0"><h2>Daily flea and tick care</h2><p><b>Time:</b> 15 minutes a day</p><p><b>Tools:</b> Metal flea comb, cup of soapy water, vacuum, washing machine</p>
+   <div class="noread"><button class="btn gold" data-step="all">🔊 READ ALL STEPS</button></div>${stepsHTML(DOG_STEPS)}</div>
+   <div class="card"><h2>What about plants?</h2><p>Beautyberry and lemon beebalm leaves are for people. They have not been tested on dogs. Do not rub them on your dog.</p>
+   <p>Keep moldy black walnuts away from your dog. Do not feed your dog onions, wild onions or garlic.</p>
+   <div class="noread row"><a class="btn" href="#/wild/beautyberry">Beautyberry</a><a class="btn" href="#/wild/lemon-beebalm">Lemon beebalm</a></div></div>
+   ${srcList([WSRC.EPA_FLEAS, { t: "Tea tree oil toxicosis in dogs and cats (PubMed 24344857)", u: "https://pubmed.ncbi.nlm.nih.gov/24344857/" }, { t: "Pennyroyal oil poisoning in a dog (PubMed 1568929)", u: "https://pubmed.ncbi.nlm.nih.gov/1568929/" }, WSRC.WALNUT_DOG, WSRC.ASPCA_FOODS].filter(Boolean))}
+   <div class="noread"><button class="btn" data-go="/texas">🌵 All Lampasas plants</button></div></section>`;
+  bindGo();
+  stepReader($("#form0"), DOG_STEPS, "Daily flea and tick care");
+  nextRoute = "/texas";
 }
 
 /* ----- Order / buying ----- */
@@ -530,10 +685,11 @@ function vResearch() {
 
 /* ----- favorites ----- */
 function vFavs() {
-  const f = favs(); const hs = f.herbs.map(herbById).filter(Boolean); const rs = f.recipes.map(recipeById).filter(Boolean);
-  main.innerHTML = `<section data-read><h1>⭐ My Favorites</h1>${guide("Tap SAVE on any herb or recipe to keep it here.")}
+  const f = favs(); const hs = f.herbs.map(herbById).filter(Boolean); const rs = f.recipes.map(recipeById).filter(Boolean); const ws = f.wild.map(wildById).filter(Boolean);
+  main.innerHTML = `<section data-read><h1>⭐ My Favorites</h1>${guide("Tap SAVE on any herb, plant or recipe to keep it here.")}
    <h2>Herbs</h2>${hs.length ? herbListHTML(hs) : "<p>No saved herbs yet.</p>"}
-   <h2>Recipes</h2>${rs.length ? recipeLinks(rs) : "<p>No saved recipes yet.</p>"}</section>`;
+   <h2>Recipes</h2>${rs.length ? recipeLinks(rs) : "<p>No saved recipes yet.</p>"}
+   <h2>Lampasas plants</h2>${ws.length ? wildGrid(ws) : "<p>No saved plants yet.</p>"}</section>`;
   nextRoute = "/recipes";
 }
 
@@ -572,6 +728,7 @@ function vRecipe(id) {
    <h2>What the evidence says</h2><p>${esc(r.evidence)}</p>
    <h2>Possible side effects</h2><p>${esc(r.side)}</p>
    <h2>My safety check</h2>${renderAlerts(recipeSafety(r))}
+   ${r.wild && wildById(r.wild) ? `<p class="noread">Plant: <a href="#/wild/${r.wild}">${esc(wildById(r.wild).name)}</a> (pictures and how to spot it)</p>` : ""}
    ${r.herbs.length ? `<p class="noread">Herbs in this recipe: ${r.herbs.map((hid) => `<a href="#/herb/${hid}">${esc(herbById(hid).name)}</a>`).join(", ")}</p>` : ""}
    ${srcList(r.sources)}</article>`;
   stepReader(main, r.steps, r.title + ". Ingredients: " + r.ingredients.join(", ") + ". Steps");
@@ -632,6 +789,9 @@ function bookPages() {
     { t: "My Four Herbs", h: `<h1>🫙 My Four Herbs</h1><p>Devil's claw, white willow bark, turmeric and ginger. Look at each one alone. Do not combine them without your pharmacist.</p><button class="btn noread" data-go="/four">Open My Four Herbs</button>` }
   ];
   HERBS.forEach((h) => pages.push({ t: h.name, h: `${h.danger ? `<div class="alert stop"><b class="lvl">⛔ CONTRAINDICATED WITH ODEFSEY</b>Do not use.</div>` : ""}<img class="herb-photo" src="${imgFor(h)}" alt="Photo of ${esc(h.name)}" loading="lazy"><h1>${esc(h.name)}</h1><p><i>${esc(h.sci)}</i></p><p>${evBadge(h.ev)}</p><p>${esc(h.traditional)}</p><p>${esc(h.evidence)}</p><div class="noread row"><button class="btn primary" data-go="/howto/${h.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/herb/${h.id}">Learn more</button></div>` }));
+  pages.push({ t: "Wild plants near Lampasas", h: `<h1>🌵 Wild Plants Near Lampasas</h1><div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div><ol>${FORAGE_RULES.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><button class="btn noread" data-go="/texas">Open the plant pictures</button>` });
+  pages.push({ t: "DO NOT PICK", h: `<h1>⛔ DO NOT PICK</h1><p>These plants are poisonous. They grow near Lampasas.</p><div class="pic-grid">${DANGER.map((d) => `<a class="pic dnp" href="#/danger/${d.id}"><img src="${d.photos[0][0]}" alt="${esc(d.name)}, poisonous, do not pick" loading="lazy" width="140" height="140">⛔ ${esc(d.name)}</a>`).join("")}</div>` });
+  WILD.forEach((w) => pages.push({ t: w.name, h: `<img class="herb-photo" src="${w.photos[0][0]}" alt="Photo of ${esc(w.name)}" loading="lazy"><h1>${esc(w.name)}</h1><p><i>${esc(w.sci)}</i></p><p>${esc(w.does)}</p><p><b>Where:</b> ${esc(w.where)}</p><p><b>When:</b> ${esc(w.when)}</p>${w.safe ? `<p class="oneline">⚠️ ${esc(w.safe)}</p>` : ""}<div class="noread row"><button class="btn primary" data-go="/wildhow/${w.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/wild/${w.id}">Learn more</button></div>` }));
   pages.push({ t: "Farm friends", h: `<h1>🐓 Farm Friends</h1><img class="farmimg" src="img/farm.jpg" alt="Texas farm animals: a taupe French Bulldog, chickens, goats, a horse and a cow" loading="lazy"><p>Chickens, goats, horses, cows and our Frenchie keep us company on the farm.</p>` });
   RECIPES.forEach((r) => pages.push({ t: r.title, h: `<div class="art">${ART[r.art]}</div><h1>${esc(r.title)}</h1><p>${esc(r.purpose)}</p><p><b>Time:</b> ${esc(r.time)}</p><button class="btn primary noread" data-go="/recipe/${r.id}">Open recipe</button>` }));
   pages.push({ t: "The End", h: `<h1>The End</h1><p>Come back any time. Ask your pharmacist before trying any herb.</p>${guide("Thanks for reading with us!")}` });
@@ -661,15 +821,15 @@ function vBook(n) {
 
 /* ----- global search ----- */
 function vSearch() {
-  main.innerHTML = `<section data-read><h1>🔍 Search</h1>${searchBox("q", "Search herbs, pain, recipes")}<div id="sres"></div></section>`;
+  main.innerHTML = `<section data-read><h1>🔍 Search</h1>${searchBox("q", "Search herbs, plants, pain, recipes")}<div id="sres"></div></section>`;
   const inp = $("#q");
   const run = () => {
     const q = inp.value; if (!q.trim()) { $("#sres").innerHTML = ""; return; }
     const hs = matchHerbs(q); const nq = norm(q);
     const rs = RECIPES.filter((r) => norm(r.title + " " + r.ingredients.join(" ") + " " + r.purpose).includes(nq) || r.herbs.some((hid) => aliasHit(herbById(hid), nq)));
-    const ss = findSym(q);
+    const ss = findSym(q); const ws = nq ? matchWild(q) : [];
     $("#sres").innerHTML = `${ss.length ? `<h2>Pain &amp; symptoms</h2>${ss.map((s) => `<a class="list-btn" href="#/symptom/${s.id}">${s.icon} ${esc(s.name)}</a>`).join("")}` : ""}
-      <h2>Herbs</h2>${herbListHTML(hs)}<h2>Recipes</h2>${rs.length ? recipeLinks(rs) : "<p>No recipes found.</p>"}`;
+      <h2>Herbs</h2>${herbListHTML(hs)}<h2>Plants near Lampasas</h2>${ws.length ? wildGrid(ws) : "<p>No Lampasas plants found.</p>"}<h2>Recipes</h2>${rs.length ? recipeLinks(rs) : "<p>No recipes found.</p>"}`;
   };
   inp.addEventListener("input", run); inp.addEventListener("change", run);
 }

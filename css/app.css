@@ -119,3 +119,24 @@ details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: 
 footer.foot { text-align: center; font-size: .8em; color: var(--muted); margin-top: 24px; }
 @media (max-width: 360px) { .nav-btn span { font-size: 10px; } .big-btn { min-height: 112px; } }
 [hidden] { display: none !important; }
+
+/* ----- wild plants near Lampasas ----- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.chip { min-height: 48px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--wood); background: var(--paper); color: var(--ink); font-family: var(--font); font-size: .9em; font-weight: 700; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--sage); color: #fff; border-color: var(--sage); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.wfig { margin: 0; background: var(--paper); border: 2px solid var(--line); border-radius: 12px; padding: 5px; }
+.wfig img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.wfig figcaption { font-size: .85em; font-weight: 700; line-height: 1.3; margin-top: 4px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.pair .pair-tell { grid-column: 1 / -1; margin: 0; }
+.wfig.ok { border-color: var(--sage); background: var(--ok-bg); }
+.wfig.bad { border: 3px solid var(--danger); background: var(--danger-bg); }
+.tag { font-weight: 700; font-size: .85em; line-height: 1.25; margin-bottom: 4px; }
+.tag.bad { color: var(--danger); }
+.tag.ok { color: var(--sage); }
+.pic.dnp { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.dnp-card { border: 3px solid var(--danger); }
+.oneline { font-weight: 700; margin: 6px 0; }
+.uses .badge { background: var(--sage-l); color: var(--ink); border: 1px solid var(--sage); }
+details.more { margin-top: 14px; }
