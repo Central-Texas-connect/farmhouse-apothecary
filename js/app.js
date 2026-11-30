@@ -9,7 +9,6 @@ const main = $("#main");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const herbById = (id) => HERBS.find((h) => h.id === id);
 const recipeById = (id) => RECIPES.find((r) => r.id === id);
-const PHOTO = window.PHOTO_CREDITS || {};
 
 /* ---------- storage ---------- */
 const store = {
@@ -99,6 +98,14 @@ function showDictateTip(input) {
 const EV = { human: "Human evidence", limited: "Limited evidence", traditional: "Traditional use", insufficient: "Insufficient evidence", danger: "Known safety concern" };
 const evBadge = (k) => `<span class="badge ev-${k}">${EV[k]}</span>`;
 const imgFor = (h) => `img/herbs/${h.id}.jpg`;
+const HPC = window.HERB_PHOTO_CREDITS || {}, HGAL = window.HERB_GALLERY || {}, RPH = window.RECIPE_PHOTOS || {};
+const herbGallery = (h) => HGAL[h.id] || [[imgFor(h), h.name + " plant"]];
+const photoCredit = (f) => { const c = HPC[f] || (window.WILD_PHOTOS || {})[f]; return c ? `<span class="credit noread">Photo: ${esc(c.artist)} · ${esc(c.license)} · <a href="${esc(c.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></span>` : ""; };
+const heroImg = (f, alt, cap) => `<figure class="hero"><img src="${f}" alt="${esc(alt)}" width="640" height="480"><figcaption>${cap ? `<b>${esc(cap)}</b><br>` : ""}${photoCredit(f)}</figcaption></figure>`;
+const moreImgs = (list, name) => list.length ? `<div class="gallery">${list.map((ph) => `<figure class="wfig"><img src="${ph[0]}" alt="${esc(name + ": " + ph[1])}" loading="lazy" width="440" height="330"><figcaption>${esc(ph[1])}<br>${photoCredit(ph[0])}</figcaption></figure>`).join("")}</div>` : "";
+const herbPhotos = (h) => { const g = herbGallery(h); return heroImg(g[0][0], "Photo of " + h.name + ": " + g[0][1], g[0][1]) + moreImgs(g.slice(1), h.name); };
+const recipePhoto = (r) => RPH[r.id] || null;
+const recipeThumb = (r) => { const ph = recipePhoto(r); return ph ? `<img class="thumb" src="${ph[0]}" alt="" loading="lazy" width="64" height="64">` : `<span class="thumb art">${ART[r.art]}</span>`; };
 const guide = (msg) => `<div class="guide noread"><img src="img/frenchie.jpg" alt="Your French Bulldog guide, a taupe (greyish-brown) Frenchie in a green bandana" width="72" height="72"><p>${msg}</p></div>`;
 const animals = () => `<div class="animals noread" aria-hidden="true">${ART.chicken}${ART.goat}${ART.horse}${ART.cow}</div>`;
 const srcList = (arr) => `<h2>Sources</h2><ul>${arr.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join("")}</ul>`;
@@ -236,11 +243,10 @@ const growLabel = (g) => ({ yes: "🟢 Grows well here", pot: "🟡 Grow in a po
 function vHerb(id) {
   const h = herbById(id); if (!h) return vHerbs();
   const i = HERBS.indexOf(h); const nxt = HERBS[(i + 1) % HERBS.length].id; nextRoute = "/herb/" + nxt;
-  const pc = PHOTO[h.id]; const fav = isFav("herbs", h.id); const t = h.texas;
+  const fav = isFav("herbs", h.id); const t = h.texas;
   main.innerHTML = `<article data-read>
+   ${heroImg(herbGallery(h)[0][0], "Photo of " + h.name + ": " + herbGallery(h)[0][1], herbGallery(h)[0][1])}
    ${h.danger ? `<div class="alert stop"><b class="lvl">⛔ DANGER WITH ODEFSEY</b>${esc(h.odefsey)}</div>` : ""}
-   <img class="herb-photo" src="${imgFor(h)}" alt="Photo of ${esc(h.name)}" width="480" height="300">
-   ${pc ? `<div class="credit noread">Photo: ${esc(pc.artist)} · ${esc(pc.license)} · <a href="${esc(pc.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : ""}
    <h1>${esc(h.name)}</h1>
    <p><i>${esc(h.sci)}</i> <button class="small-btn noread" id="sayName">🔊 Say it</button><br><span class="muted">Say: ${esc(h.say)}</span></p>
    <p>${evBadge(h.ev)} <span class="muted">${esc(h.evNote)}</span></p>
@@ -261,6 +267,7 @@ function vHerb(id) {
     <dt>Growing near Lampasas</dt><dd>${growLabel(t.grow)}. ${esc(t.season)} Sun: ${esc(t.sun)}. Water: ${esc(t.water)} <a class="noread" href="#/texas">More</a></dd>
     <dt>Buying tips</dt><dd>${esc(h.buy)}</dd>
    </dl>
+   ${herbGallery(h).length > 1 ? `<h2>More pictures</h2>${moreImgs(herbGallery(h).slice(1), h.name)}` : ""}
    ${srcList(h.sources)}
    <div class="noread row"><button class="btn" data-go="/herbs">📖 Back to My Book</button><button class="btn" data-go="/herb/${nxt}">Next herb ➡️</button></div>
   </article>`;
@@ -286,7 +293,7 @@ const stepsHTML = (steps) => `<ol class="steps">${steps.map((s) => `<li><span>${
 function vHowto(id) {
   const h = herbById(id); if (!h) return vHerbs();
   nextRoute = "/herb/" + h.id; const hw = h.howto;
-  main.innerHTML = `<article data-read><h1>🥄 How to use: ${esc(h.name)}</h1>
+  main.innerHTML = `<article data-read>${heroImg(herbGallery(h)[0][0], "Photo of " + h.name, herbGallery(h)[0][1])}<h1>🥄 How to use: ${esc(h.name)}</h1>
    ${h.danger ? `<div class="alert stop"><b class="lvl">⛔ DO NOT USE</b>${esc(h.odefsey)}</div>` : ""}
    <div class="alert ask"><b class="lvl">Dose rule</b>${esc(hw.dose)}</div>
    <h2>What studies used (research, not advice for you)</h2><p>${esc(hw.study)}</p>
@@ -324,7 +331,7 @@ const SYMS = [
     note: "No herb treats HIV or replaces Odefsey." }
 ];
 function findSym(q) { q = norm(q); return SYMS.filter((s) => s.keys.some((k) => q.includes(k)) || q.includes(norm(s.name))); }
-const recipeLinks = (rs) => `<ul class="list">${rs.map((r) => `<li><a class="list-btn" href="#/recipe/${r.id}"><span class="thumb art">${ART[r.art]}</span><span>${esc(r.title)}<span class="sci">${esc(r.time)}</span></span></a></li>`).join("")}</ul>`;
+const recipeLinks = (rs) => `<ul class="list">${rs.map((r) => `<li><a class="list-btn" href="#/recipe/${r.id}">${recipeThumb(r)}<span>${esc(r.title)}<span class="sci">${esc(r.time)}</span></span></a></li>`).join("")}</ul>`;
 function vSymptoms() {
   main.innerHTML = `<section data-read><h1>🩹 What Helps My Pain?</h1>${guide("Tap where it hurts, or say it. Example: neck pain.")}
    ${searchBox("sq", "Search by pain or symptom")}
@@ -425,7 +432,8 @@ function vWild(id) {
   const i = WILD.indexOf(w); const nxt = WILD[(i + 1) % WILD.length].id; nextRoute = "/wild/" + nxt;
   const uses = w.uses.map((u) => WUSES.find((x) => x.id === u)).filter(Boolean);
   main.innerHTML = `<article data-read>
-   <div class="gallery">${w.photos.map((ph) => wFig(ph, w.name)).join("")}</div>
+   ${heroImg(w.photos[0][0], w.name + ": " + w.photos[0][1], w.photos[0][1])}
+   ${w.photos.length > 1 ? `<div class="gallery">${w.photos.slice(1).map((ph) => wFig(ph, w.name)).join("")}</div>` : ""}
    <h1>${esc(w.name)}</h1>
    <p><i>${esc(w.sci)}</i> <button class="small-btn noread" id="sayName">🔊 Say it</button><br><span class="muted">Say: ${esc(w.say)}</span></p>
    <p class="uses">${uses.map((u) => `<span class="badge">${u.icon} ${esc(u.name)}</span>`).join(" ")}</p>
@@ -457,9 +465,8 @@ function vWild(id) {
 function vWildHow(id) {
   const w = wildById(id); if (!w) return vTexas();
   nextRoute = "/wild/" + w.id;
-  main.innerHTML = `<article data-read><h1>🥄 How to use: ${esc(w.name)}</h1>
+  main.innerHTML = `<article data-read>${heroImg(w.photos[0][0], "Photo of " + w.name, w.photos[0][1])}<h1>🥄 How to use: ${esc(w.name)}</h1>
    <div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div>
-   <img class="herb-photo" src="${w.photos[0][0]}" alt="Photo of ${esc(w.name)}" width="440" height="300">
    ${w.howto.map((f, k) => `<div class="card" id="form${k}"><h2>${esc(f.name)}</h2><p><b>Time:</b> ${esc(f.time)}</p>
      <p><b>Tools:</b> ${esc(f.tools.join(", "))}</p><p><b>You need:</b> ${esc(f.need.join(", "))}</p>
      <div class="noread"><button class="btn gold" data-step="all">🔊 READ ALL STEPS</button></div>${stepsHTML(f.steps)}</div>`).join("")}
@@ -470,21 +477,22 @@ function vWildHow(id) {
   $("#favBtn").onclick = (e) => { e.currentTarget.textContent = toggleFav("wild", w.id) ? "⭐ SAVED" : "☆ SAVE"; };
   w.howto.forEach((f, k) => stepReader($("#form" + k), f.steps, f.name));
 }
-function dangerCard(d) {
+function dangerCard(d, skipHero) {
   const safe = WILD.filter((w) => w.look.includes(d.id));
   return `<div class="card dnp-card" id="d-${d.id}"><h2>⛔ DO NOT PICK: ${esc(d.name)}</h2><p><i>${esc(d.sci)}</i></p>
-   <div class="gallery">${d.photos.map((ph) => wFig(ph, d.name + ", poisonous")).join("")}</div>
+   ${skipHero ? "" : heroImg(d.photos[0][0], d.name + ", poisonous, do not pick: " + d.photos[0][1], "⛔ " + d.photos[0][1])}
+   ${d.photos.length > 1 ? `<div class="gallery">${d.photos.slice(1).map((ph) => wFig(ph, d.name + ", poisonous")).join("")}</div>` : ""}
    <p><b>Why:</b> ${esc(d.bad)}</p><p><b>How to tell:</b> ${esc(d.tell)}</p><p><b>Where:</b> ${esc(d.where)}</p>
    ${safe.length ? `<p class="noread">It looks like: ${safe.map((w) => `<a href="#/wild/${w.id}">${esc(w.name)}</a>`).join(", ")}</p>` : ""}
    <details class="more"><summary>ℹ️ Sources</summary>${srcList(d.sources)}</details></div>`;
 }
 function vDanger(id) {
   const one = id && dangerById(id);
-  main.innerHTML = `<section data-read><h1>⛔ DO NOT PICK</h1>
+  main.innerHTML = `<section data-read>${one ? heroImg(one.photos[0][0], one.name + ", poisonous, do not pick", "⛔ DO NOT PICK: " + one.name) : ""}<h1>⛔ DO NOT PICK</h1>
    <div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div>
    <p>These plants are poisonous. They grow near Lampasas. Do not touch them, pick them or eat them.</p>
    <div class="alert info"><b class="lvl">If someone eats a poisonous plant</b>Call Poison Control at 1-800-222-1222. If the person cannot breathe or is shaking, call 911.</div>
-   ${(one ? [one] : DANGER).map(dangerCard).join("")}
+   ${(one ? [one] : DANGER).map((d) => dangerCard(d, !!one)).join("")}
    ${one ? `<div class="noread"><button class="btn red" data-go="/danger">See all DO NOT PICK plants</button></div>` : ""}
    <div class="noread"><button class="btn" data-go="/texas">🌵 All Lampasas plants</button></div></section>`;
   bindGo();
@@ -530,12 +538,12 @@ function vOrder() {
 const FOUR = ["devils-claw", "white-willow", "turmeric", "ginger"];
 function vFour() {
   const hs = FOUR.map(herbById);
-  main.innerHTML = `<section data-read><h1>🫙 My Four Herbs</h1>${guide("These are the four powders on your shelf. We look at each one alone.")}
+  main.innerHTML = `<section data-read><div class="four-pics">${hs.map((h) => `<figure><img src="${herbGallery(h)[0][0]}" alt="Photo of ${esc(h.name)}" width="140" height="105"><figcaption>${esc(h.name)}</figcaption></figure>`).join("")}</div><h1>🫙 My Four Herbs</h1>${guide("These are the four powders on your shelf. We look at each one alone.")}
    <div class="alert ask"><b class="lvl">Do not combine automatically</b>No study tested these four together. No combined dose exists. Ask your pharmacist before mixing any of them.</div>
-   <div class="card"><h2>1. Devil's Claw Root Powder</h2><p>Monterey Bay Herb Co. · <i>Harpagophytum procumbens</i> · wildcrafted · lot 26B048-457</p><p>Plain root powder (not a standardized extract).</p><button class="btn noread" data-go="/herb/devils-claw">Open</button></div>
-   <div class="card"><h2>2. White Willow Bark Powder</h2><p>Plain bark powder.</p><button class="btn noread" data-go="/herb/white-willow">Open</button></div>
-   <div class="card"><h2>3. Turmeric Powder</h2><p>Plain powder.</p><button class="btn noread" data-go="/herb/turmeric">Open</button></div>
-   <div class="card"><h2>4. Ginger Powder</h2><p>Plain powder.</p><button class="btn noread" data-go="/herb/ginger">Open</button></div>
+   <div class="card"><h2>1. Devil's Claw Root Powder</h2><div class="four-pics">${herbGallery(herbById("devils-claw")).map((ph) => `<figure><img src="${ph[0]}" alt="${esc(ph[1])}" loading="lazy" width="140" height="105"><figcaption>${esc(ph[1])}</figcaption></figure>`).join("")}</div><p>Monterey Bay Herb Co. · <i>Harpagophytum procumbens</i> · wildcrafted · lot 26B048-457</p><p>Plain root powder (not a standardized extract).</p><button class="btn noread" data-go="/herb/devils-claw">Open</button></div>
+   <div class="card"><h2>2. White Willow Bark Powder</h2><div class="four-pics">${herbGallery(herbById("white-willow")).map((ph) => `<figure><img src="${ph[0]}" alt="${esc(ph[1])}" loading="lazy" width="140" height="105"><figcaption>${esc(ph[1])}</figcaption></figure>`).join("")}</div><p>Plain bark powder.</p><button class="btn noread" data-go="/herb/white-willow">Open</button></div>
+   <div class="card"><h2>3. Turmeric Powder</h2><div class="four-pics">${herbGallery(herbById("turmeric")).map((ph) => `<figure><img src="${ph[0]}" alt="${esc(ph[1])}" loading="lazy" width="140" height="105"><figcaption>${esc(ph[1])}</figcaption></figure>`).join("")}</div><p>Plain powder.</p><button class="btn noread" data-go="/herb/turmeric">Open</button></div>
+   <div class="card"><h2>4. Ginger Powder</h2><div class="four-pics">${herbGallery(herbById("ginger")).map((ph) => `<figure><img src="${ph[0]}" alt="${esc(ph[1])}" loading="lazy" width="140" height="105"><figcaption>${esc(ph[1])}</figcaption></figure>`).join("")}</div><p>Plain powder.</p><button class="btn noread" data-go="/herb/ginger">Open</button></div>
    <h2>Side by side</h2><div style="overflow-x:auto"><table class="cmp"><tr><th></th>${hs.map((h) => `<th>${esc(h.name)}</th>`).join("")}</tr>
     <tr><th>Evidence</th>${hs.map((h) => `<td>${evBadge(h.ev)}<br>${esc(h.evNote)}</td>`).join("")}</tr>
     <tr><th>Dose for your powder</th>${hs.map((h) => `<td>${esc(h.howto.dose)}</td>`).join("")}</tr>
@@ -582,7 +590,7 @@ function vSafety() {
    ${p ? `<div class="alert info">Your private profile is on. Herb safety checks use it.</div>` : `<div class="alert ask">Your private profile is off. Checks show general warnings only.</div>`}
    <h2>Odefsey facts from the FDA label (general information)</h2><ul>${ODE_FACTS.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
    <h2>Rules this book follows</h2><ul><li>No herb cures HIV.</li><li>No herb reverses a compressed disc.</li><li>No herb is proven to prevent psoriatic joint damage.</li><li>No documented interaction does not mean safe.</li></ul>
-   <h2>Herbs with a known Odefsey problem</h2><p><a href="#/herb/st-johns-wort">⛔ St. John's Wort — CONTRAINDICATED</a></p>
+   <h2>Herbs with a known Odefsey problem</h2><p><a class="list-btn" href="#/herb/st-johns-wort"><img src="img/herbs/st-johns-wort.jpg" alt="" loading="lazy" width="64" height="64"><span>⛔ St. John's Wort — CONTRAINDICATED</span></a></p>
    ${srcList([SRC.odefsey, SRC.liverpool, SRC.odsBot])}</section>`;
   bindGo(); nextRoute = "/profile";
 }
@@ -719,7 +727,8 @@ function vRecipe(id) {
   if (!recipeById(id) && CATS.some((c) => c.id === id)) return vRecipes(id);
   const r = recipeById(id); if (!r) return vRecipes();
   const i = RECIPES.indexOf(r); nextRoute = "/recipe/" + RECIPES[(i + 1) % RECIPES.length].id;
-  main.innerHTML = `<article data-read><div class="art">${ART[r.art]}</div><h1>${esc(r.title)}</h1>
+  const rp = recipePhoto(r);
+  main.innerHTML = `<article data-read>${rp ? heroImg(rp[0], "Photo: " + rp[1], rp[1]) : `<div class="art">${ART[r.art]}</div>`}<h1>${esc(r.title)}</h1>
    <p><b>For:</b> ${esc(r.purpose)}</p><p><b>Time:</b> ${esc(r.time)}</p>
    <div class="row noread"><button class="btn gold" data-step="all">🔊 READ RECIPE ALOUD</button><button class="btn" id="favR">${isFav("recipes", r.id) ? "⭐ SAVED" : "☆ SAVE RECIPE"}</button></div>
    <h2>Ingredients</h2><ul>${r.ingredients.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -786,14 +795,14 @@ function bookPages() {
     { t: "Welcome", h: `<div class="cover"><img class="coverimg" src="img/cover.jpg" alt="A taupe (greyish-brown) French Bulldog in a farmhouse apothecary" width="640" height="853"><div class="title">JASON'S FARMHOUSE APOTHECARY</div><div class="sub">Nature, Knowledge &amp; Healing</div></div><p>This is your herbal book. Turn the pages with NEXT PAGE, or swipe. Tap READ to hear a page.</p>` },
     { t: "How this book works", h: `<h1>How this book works</h1><ul><li>Each herb has a colored evidence label.</li><li>HOW TO USE IT shows steps.</li><li>A safety check looks at your medicines.</li><li>This book never says to stop your HIV medicine.</li></ul>${guide("I'm your Frenchie guide. I will help you on every page.")}` },
     { t: "Safety first", h: `<h1>🛡️ Safety first</h1><ul>${ODE_FACTS.slice(0, 6).map((f) => `<li>${esc(f)}</li>`).join("")}</ul><button class="btn red noread" data-go="/safety">More safety</button>` },
-    { t: "My Four Herbs", h: `<h1>🫙 My Four Herbs</h1><p>Devil's claw, white willow bark, turmeric and ginger. Look at each one alone. Do not combine them without your pharmacist.</p><button class="btn noread" data-go="/four">Open My Four Herbs</button>` }
+    { t: "My Four Herbs", h: `<div class="four-pics">${FOUR.map((id) => { const h = herbById(id); const g = herbGallery(h)[0]; return `<figure><img src="${g[0]}" alt="Photo of ${esc(h.name)}" loading="lazy" width="140" height="105"><figcaption>${esc(h.name)}</figcaption></figure>`; }).join("")}</div><h1>🫙 My Four Herbs</h1><p>Devil's claw, white willow bark, turmeric and ginger. Look at each one alone. Do not combine them without your pharmacist.</p><button class="btn noread" data-go="/four">Open My Four Herbs</button>` }
   ];
-  HERBS.forEach((h) => pages.push({ t: h.name, h: `${h.danger ? `<div class="alert stop"><b class="lvl">⛔ CONTRAINDICATED WITH ODEFSEY</b>Do not use.</div>` : ""}<img class="herb-photo" src="${imgFor(h)}" alt="Photo of ${esc(h.name)}" loading="lazy"><h1>${esc(h.name)}</h1><p><i>${esc(h.sci)}</i></p><p>${evBadge(h.ev)}</p><p>${esc(h.traditional)}</p><p>${esc(h.evidence)}</p><div class="noread row"><button class="btn primary" data-go="/howto/${h.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/herb/${h.id}">Learn more</button></div>` }));
-  pages.push({ t: "Wild plants near Lampasas", h: `<h1>🌵 Wild Plants Near Lampasas</h1><div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div><ol>${FORAGE_RULES.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><button class="btn noread" data-go="/texas">Open the plant pictures</button>` });
-  pages.push({ t: "DO NOT PICK", h: `<h1>⛔ DO NOT PICK</h1><p>These plants are poisonous. They grow near Lampasas.</p><div class="pic-grid">${DANGER.map((d) => `<a class="pic dnp" href="#/danger/${d.id}"><img src="${d.photos[0][0]}" alt="${esc(d.name)}, poisonous, do not pick" loading="lazy" width="140" height="140">⛔ ${esc(d.name)}</a>`).join("")}</div>` });
+  HERBS.forEach((h) => pages.push({ t: h.name, h: `<img class="herb-photo" src="${herbGallery(h)[0][0]}" alt="Photo of ${esc(h.name)}" loading="lazy">${h.danger ? `<div class="alert stop"><b class="lvl">⛔ CONTRAINDICATED WITH ODEFSEY</b>Do not use.</div>` : ""}<h1>${esc(h.name)}</h1><p><i>${esc(h.sci)}</i></p><p>${evBadge(h.ev)}</p><p>${esc(h.traditional)}</p><p>${esc(h.evidence)}</p><div class="noread row"><button class="btn primary" data-go="/howto/${h.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/herb/${h.id}">Learn more</button></div>` }));
+  pages.push({ t: "Wild plants near Lampasas", h: `<div class="four-pics">${WILD.slice(0, 6).map((w) => `<figure><img src="${w.photos[0][0]}" alt="Photo of ${esc(w.name)}" loading="lazy" width="140" height="105"><figcaption>${esc(w.name)}</figcaption></figure>`).join("")}</div><h1>🌵 Wild Plants Near Lampasas</h1><div class="alert stop"><b class="lvl">⛔ RULE NUMBER 1</b>${esc(TOP_RULE)}</div><ol>${FORAGE_RULES.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><button class="btn noread" data-go="/texas">Open the plant pictures</button>` });
+  pages.push({ t: "DO NOT PICK", h: `<div class="pic-grid">${DANGER.map((d) => `<a class="pic dnp" href="#/danger/${d.id}"><img src="${d.photos[0][0]}" alt="${esc(d.name)}, poisonous, do not pick" loading="lazy" width="140" height="140">⛔ ${esc(d.name)}</a>`).join("")}</div><h1>⛔ DO NOT PICK</h1><p>These plants are poisonous. They grow near Lampasas.</p>` });
   WILD.forEach((w) => pages.push({ t: w.name, h: `<img class="herb-photo" src="${w.photos[0][0]}" alt="Photo of ${esc(w.name)}" loading="lazy"><h1>${esc(w.name)}</h1><p><i>${esc(w.sci)}</i></p><p>${esc(w.does)}</p><p><b>Where:</b> ${esc(w.where)}</p><p><b>When:</b> ${esc(w.when)}</p>${w.safe ? `<p class="oneline">⚠️ ${esc(w.safe)}</p>` : ""}<div class="noread row"><button class="btn primary" data-go="/wildhow/${w.id}">🥄 HOW TO USE IT</button><button class="btn" data-go="/wild/${w.id}">Learn more</button></div>` }));
   pages.push({ t: "Farm friends", h: `<h1>🐓 Farm Friends</h1><img class="farmimg" src="img/farm.jpg" alt="Texas farm animals: a taupe French Bulldog, chickens, goats, a horse and a cow" loading="lazy"><p>Chickens, goats, horses, cows and our Frenchie keep us company on the farm.</p>` });
-  RECIPES.forEach((r) => pages.push({ t: r.title, h: `<div class="art">${ART[r.art]}</div><h1>${esc(r.title)}</h1><p>${esc(r.purpose)}</p><p><b>Time:</b> ${esc(r.time)}</p><button class="btn primary noread" data-go="/recipe/${r.id}">Open recipe</button>` }));
+  RECIPES.forEach((r) => pages.push({ t: r.title, h: `${recipePhoto(r) ? `<img class="herb-photo" src="${recipePhoto(r)[0]}" alt="Photo: ${esc(recipePhoto(r)[1])}" loading="lazy">` : `<div class="art">${ART[r.art]}</div>`}<h1>${esc(r.title)}</h1><p>${esc(r.purpose)}</p><p><b>Time:</b> ${esc(r.time)}</p><button class="btn primary noread" data-go="/recipe/${r.id}">Open recipe</button>` }));
   pages.push({ t: "The End", h: `<h1>The End</h1><p>Come back any time. Ask your pharmacist before trying any herb.</p>${guide("Thanks for reading with us!")}` });
   return pages;
 }
@@ -862,7 +871,7 @@ function answerFor(q) {
   const nq = norm(q); const p = profile(); const onOde = p && p.odefsey;
   const herb = HERBS.find((h) => aliasHit(h, nq));
   const wants = (re) => re.test(nq);
-  const res = { text: [], actions: [] };
+  const res = { text: [], actions: [], herb: null };
   const medLine = (h) => onOde ? `Because you take Odefsey, ask your pharmacist before using ${h.id === "devils-claw" ? "this powder" : h.name.toLowerCase()}.` : `If you take Odefsey or other medicines, ask your pharmacist before using ${h.name.toLowerCase()}.`;
   if (wants(/\brecipe|recipes|\bcook|make for|soup|stew|show me something|something for/)) {
     let list = [];
@@ -880,6 +889,7 @@ function answerFor(q) {
     }
   }
   if (herb) {
+    res.herb = herb;
     if (herb.danger) { res.text.push(BRIEF[herb.id]); res.actions.push(["Learn More", "/herb/" + herb.id], ["Check My Medicines", "/meds"]); return res; }
     if (wants(/teaspoon|tablespoon|spoon|how much|dose|dosage|grams|\bmg\b|milligram/)) {
       res.text.push(herb.howto.dose, "Research note: " + herb.howto.study, medLine(herb));
@@ -920,7 +930,7 @@ function vAsk() {
     if (!HERBS.some((h) => aliasHit(h, nq)) && lastHerb && /teaspoon|spoon|this|\bit\b|how much|safe/.test(nq)) q += " " + herbById(lastHerb).name;
     const lh = HERBS.find((h) => aliasHit(h, norm(q))); if (lh) lastHerb = lh.id;
     const r = answerFor(q);
-    $("#ansOut").innerHTML = `<div class="card answer"><p><b>You asked:</b> ${esc(inp.value)}</p>${r.text.map((t) => `<p>${esc(t)}</p>`).join("")}<div class="row noread">${r.actions.map(([l, g]) => `<button class="btn" data-go="${g}">${esc(l)}</button>`).join("")}</div></div>`;
+    $("#ansOut").innerHTML = `<div class="card answer">${r.herb ? `<img class="answer-pic" src="${herbGallery(r.herb)[0][0]}" alt="Photo of ${esc(r.herb.name)}" width="120" height="120">` : ""}<p><b>You asked:</b> ${esc(inp.value)}</p>${r.text.map((t) => `<p>${esc(t)}</p>`).join("")}<div class="row noread">${r.actions.map(([l, g]) => `<button class="btn" data-go="${g}">${esc(l)}</button>`).join("")}</div></div>`;
     bindGo(); speak(r.text.join(" "));
   };
   $("#askGo").onclick = ask; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });

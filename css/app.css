@@ -140,3 +140,12 @@ footer.foot { text-align: center; font-size: .8em; color: var(--muted); margin-t
 .oneline { font-weight: 700; margin: 6px 0; }
 .uses .badge { background: var(--sage-l); color: var(--ink); border: 1px solid var(--sage); }
 details.more { margin-top: 14px; }
+
+/* ----- big plant photo at the top of every plant page ----- */
+.hero { margin: 0 0 10px; }
+.hero img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: cover; border-radius: 14px; border: 3px solid var(--wood); background: var(--sage-l); }
+.hero figcaption { font-size: .85em; line-height: 1.35; margin-top: 4px; }
+.four-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 6px 0; }
+.four-pics figure { margin: 0; font-size: .75em; font-weight: 700; line-height: 1.25; }
+.four-pics img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.answer-pic { float: right; width: 120px; height: 120px; object-fit: cover; border-radius: 12px; margin: 0 0 8px 10px; border: 2px solid var(--line); }

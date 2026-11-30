@@ -46,7 +46,7 @@ with sync_playwright() as p:
     t = pg.inner_text("main")
     for field in ["Part used", "Traditional use", "Human clinical evidence", "Limits of the evidence", "Side effects", "Liver and kidney", "Bleeding risk", "Medicine interactions", "Odefsey", "Growing near Lampasas", "Buying tips", "Sources", "HOW TO USE IT"]:
         ok("devil's claw shows " + field, field in t)
-    ok("devil's claw photo loaded", pg.evaluate("document.querySelector('.herb-photo').naturalWidth") > 0)
+    ok("devil's claw photo loaded", pg.evaluate("document.querySelector('.hero img').naturalWidth") > 0)
     pg.click("#favBtn"); ok("bookmark saved", "SAVED" in pg.inner_text("#favBtn"))
     clear(); pg.click("#chk"); pg.wait_for_selector("#chkOut .alert"); ok("safety check general (no profile)", "If you take Odefsey" in pg.inner_text("#chkOut"))
     pg.evaluate("window.scrollTo(0,0)"); shot("02-herb-devils-claw")
@@ -152,8 +152,8 @@ with sync_playwright() as p:
     # plant page
     pg.goto(BASE + "#/wild/yarrow"); pg.wait_for_selector(".gallery")
     t = pg.inner_text("main")
-    ok("yarrow: 3 photos", pg.locator(".gallery .wfig").count() == 3)
-    ok("yarrow: photo credits", pg.locator(".gallery .credit").count() == 3 and "Wikimedia Commons" in t)
+    ok("yarrow: 3 photos (1 big + 2)", pg.locator(".hero img").count() == 1 and pg.locator(".gallery .wfig").count() == 2)
+    ok("yarrow: photo credits", pg.locator(".hero .credit, .gallery .credit").count() == 3 and "Wikimedia Commons" in t)
     ok("yarrow: photos load", pg.evaluate("Promise.all([...document.querySelectorAll('.gallery img, .pair img')].map(i=>{i.loading='eager';return i;}).map(i=>i.decode().then(()=>i.naturalWidth>0).catch(()=>false))).then(a=>a.every(Boolean))"))
     for f in ["Where to find it", "When to pick it", "How to spot it", "Part to use", "HOW TO USE IT", "More info"]:
         ok("yarrow shows " + f, f in t)
@@ -164,7 +164,7 @@ with sync_playwright() as p:
     shot("11-wild-yarrow")
     pg.goto(BASE + "#/wild/agarita"); pg.wait_for_selector(".gallery"); ok("agarita: pharmacist line", "Ask your pharmacist first" in pg.inner_text("main"))
     pg.goto(BASE + "#/wild/elderberry"); pg.wait_for_selector(".gallery"); te = pg.inner_text("main")
-    ok("elderberry: 4 photos + toxic parts line", pg.locator(".gallery .wfig").count() == 4 and "Never eat raw berries" in te)
+    ok("elderberry: 4 photos + toxic parts line", pg.locator(".gallery .wfig").count() == 3 and pg.locator(".hero img").count() == 1 and "Never eat raw berries" in te)
     ok("elderberry: pokeweed and hemlock look-alikes", "Pokeweed" in te and "hemlock" in te.lower())
     # how-to stepper
     pg.goto(BASE + "#/wildhow/plantain"); pg.wait_for_selector(".steps")
@@ -193,6 +193,34 @@ with sync_playwright() as p:
     pg.goto(BASE + "#/recipe/agarita-jelly"); pg.wait_for_selector(".steps"); tr = pg.inner_text("main")
     ok("agarita jelly uses pectin box, links plant", "pectin box" in tr.lower() and "Agarita" in tr)
     clear(); pg.click("[data-step=next]"); pg.wait_for_timeout(150); ok("wild recipe stepper", any("Step 1." in x for x in spoken()))
+    # ---- photos on every plant page ----
+    photo_bad = pg.evaluate("""async () => {
+      const out = []; const wait = () => new Promise(r => setTimeout(r, 40));
+      const chk = async (route, needHero) => {
+        location.hash = route; await wait();
+        const m = document.querySelector('#main'); const root = m.querySelector('article, section') || m;
+        const first = [...root.children].find(e => !e.matches('.guide'));
+        if (needHero && !(first && first.matches('figure.hero'))) out.push('no big photo first: ' + route);
+        const imgs = [...m.querySelectorAll('img')]; imgs.forEach(i => i.loading = 'eager');
+        await Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 6000); })));
+        imgs.filter(i => !i.naturalWidth).forEach(i => out.push('broken ' + i.getAttribute('src') + ' on ' + route));
+      };
+      for (const h of window.HERBS) { await chk('/herb/' + h.id, true); await chk('/howto/' + h.id, true); }
+      for (const w of window.WILD) { await chk('/wild/' + w.id, true); await chk('/wildhow/' + w.id, true); }
+      for (const d of window.DANGER) await chk('/danger/' + d.id, true);
+      for (const r of window.RECIPES) await chk('/recipe/' + r.id, !!window.RECIPE_PHOTOS[r.id]);
+      for (const r of ['/herbs', '/texas', '/recipes', '/four', '/danger', '/symptom/joint', '/symptom/skin']) await chk(r, false);
+      return out; }""")
+    ok("every herb, wild, DO NOT PICK and recipe page: big photo first, no broken images", not photo_bad, photo_bad[:8])
+    pg.goto(BASE + "#/herb/ginger"); pg.wait_for_selector(".hero")
+    ok("ginger page shows plant AND root photos", pg.locator(".gallery img").count() >= 2 and "root" in pg.inner_text("main").lower())
+    pg.goto(BASE + "#/herb/devils-claw"); pg.wait_for_selector(".hero"); ok("devil's claw: plant photo first + 3 more", "plant in flower" in pg.inner_text(".hero").lower() and pg.locator(".gallery img").count() == 3)
+    shot("12-herb-devils-claw")
+    pg.goto(BASE + "#/recipes"); pg.wait_for_selector(".list-btn")
+    nthumb = pg.locator(".list-btn img.thumb").count(); ok("recipe list: 17 plant photo thumbnails (3 recipes have no plant)", nthumb == 17, nthumb)
+    pg.goto(BASE + "#/recipe/oat-bath"); pg.wait_for_selector(".hero"); ok("oat bath recipe shows oat plant photo", "Oat plant" in pg.inner_text(".hero")); shot("13-recipe-oat")
+    pg.goto(BASE + "#/four"); pg.wait_for_selector(".four-pics"); ok("My Four Herbs: photos on page and every card", pg.locator(".four-pics img").count() >= 4 + 11)
+    pg.goto(BASE + "#/ask"); pg.wait_for_selector("#aq"); pg.fill("#aq", "What is turmeric good for?"); pg.click("#askGo"); pg.wait_for_selector(".answer"); ok("Ask answer shows herb photo", pg.locator(".answer-pic").count() == 1)
     # service worker / offline
     has_sw = pg.evaluate("'serviceWorker' in navigator")
     if has_sw:
@@ -201,7 +229,7 @@ with sync_playwright() as p:
             pg.reload(); pg.wait_for_timeout(1500)
             ctx.set_offline(True); pg.reload(); pg.wait_for_selector(".big-btn", timeout=8000)
             pg.goto(BASE + "#/herb/garlic"); pg.wait_for_timeout(500); 
-            ok("offline: app + herb page load from cache", "Garlic" in pg.inner_text("main") and pg.evaluate("document.querySelector('.herb-photo').naturalWidth") > 0)
+            ok("offline: app + herb page load from cache", "Garlic" in pg.inner_text("main") and pg.evaluate("document.querySelector('.hero img').naturalWidth") > 0)
             ctx.set_offline(False)
         except Exception as e:
             ok("offline caching", False, str(e)[:200])
